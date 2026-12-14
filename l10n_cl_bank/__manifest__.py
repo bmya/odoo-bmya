@@ -13,5 +13,5 @@
     "data": [
         "views/res_partner_bank_view.xml",
     ],
-    "installable": False,
+    "installable": True,
 }
