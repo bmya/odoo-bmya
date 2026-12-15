@@ -1,6 +1,6 @@
 {
     'name': 'Chile - EDI N/C a facturas de compra (46)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Localization/Chile',
     'license': 'LGPL-3',
     'icon': '/account/static/description/l10n.png',
