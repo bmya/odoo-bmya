@@ -1,7 +1,6 @@
-import base64
-
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import SQL
 
 
 class AccountMove(models.Model):
@@ -83,14 +82,20 @@ class AccountMove(models.Model):
         return super()._is_manual_document_number()
 
     def _get_last_sequence_domain(self, relaxed=False):
-        where_string, param = super()._get_last_sequence_domain(relaxed)
+        condition = super()._get_last_sequence_domain(relaxed)
         if (self.company_id.account_fiscal_country_id.code == 'CL' and self.l10n_latam_use_documents
                 and self.l10n_latam_document_type_id.code == '61'):
-            # El CAF 61 es uno por RUT: las N/C de venta y las N/C a una 46 comparten folios
-            where_string = where_string.replace(
-                'move_type IN %(move_type)s',
-                "(move_type IN %(move_type)s OR (move_type = 'in_refund' AND l10n_cl_is_vendor_doc_refund))")
-        return where_string, param
+            # El CAF 61 es uno por RUT: las N/C de venta y las N/C a una 46 comparten folios.
+            # l10n_cl arma la condición como SQL con ``move_type IN %s``; se amplía igual que
+            # l10n_cl reescribe su parte, sobre el código de ``_sql_tuple``.
+            code, params, to_flush = condition._sql_tuple
+            assert code.count('move_type IN %s') == 1, code
+            code = code.replace(
+                'move_type IN %s',
+                "(move_type IN %s OR (move_type = 'in_refund' AND l10n_cl_is_vendor_doc_refund))")
+            to_flush = (*to_flush, self._fields['l10n_cl_is_vendor_doc_refund'])
+            condition = SQL(code, *params, to_flush=to_flush)  # pylint: disable=sql-injection
+        return condition
 
     def _post(self, soft=True):
         res = super()._post(soft=soft)
@@ -116,7 +121,7 @@ class AccountMove(models.Model):
             'name': 'SII_{}'.format(file_name),
             'res_id': self.id,
             'res_model': 'account.move',
-            'datas': base64.b64encode(dte_signed.encode('ISO-8859-1', 'replace')),
+            'raw': dte_signed.encode('ISO-8859-1', 'replace'),
             'type': 'binary',
         })
         self.sudo().l10n_cl_sii_send_file = attachment.id

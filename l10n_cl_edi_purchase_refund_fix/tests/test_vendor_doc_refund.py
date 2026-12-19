@@ -1,5 +1,3 @@
-import base64
-import os
 from unittest.mock import patch
 
 from freezegun import freeze_time
@@ -7,7 +5,6 @@ from lxml import etree
 
 from odoo.exceptions import ValidationError
 from odoo.tests import Form, tagged
-from odoo.tools import misc
 
 from odoo.addons.l10n_cl_edi.tests.common import TestL10nClEdiCommon, _check_with_xsd_patch, _is_valid_certificate
 
@@ -16,7 +13,7 @@ NS = {'ns0': 'http://www.sii.cl/SiiDte'}
 
 @tagged('post_install_l10n', 'post_install', '-at_install')
 @patch('odoo.tools.xml_utils._check_with_xsd', _check_with_xsd_patch)
-@patch('odoo.addons.certificate.models.certificate.Certificate._compute_is_valid', _is_valid_certificate)
+@patch('odoo.addons.certificate.models.certificate.CertificateCertificate._compute_is_valid', _is_valid_certificate)
 class TestVendorDocRefund(TestL10nClEdiCommon):
     """ N/C (61) emitida sobre una factura de compra (46).
 
@@ -25,7 +22,7 @@ class TestVendorDocRefund(TestL10nClEdiCommon):
 
     @classmethod
     @patch('odoo.tools.xml_utils._check_with_xsd', _check_with_xsd_patch)
-    @patch('odoo.addons.certificate.models.certificate.Certificate._compute_is_valid', _is_valid_certificate)
+    @patch('odoo.addons.certificate.models.certificate.CertificateCertificate._compute_is_valid', _is_valid_certificate)
     def setUpClass(cls):
         super().setUpClass()
         company = cls.company_data['company']
@@ -33,23 +30,15 @@ class TestVendorDocRefund(TestL10nClEdiCommon):
         cls.doc_61 = cls.env.ref('l10n_cl.dc_nc_f_dte')
         cls.doc_33 = cls.env.ref('l10n_cl.dc_a_f_dte')
 
-        caf_file_template = misc.file_open(os.path.join(
-            'l10n_cl_edi', 'tests', 'template', 'caf_file_template.xml')).read()
         for doc_type in (cls.doc_46, cls.doc_61):
-            caf_file = caf_file_template.replace('<TD></TD>', '<TD>%s</TD>' % doc_type.code)
             cls.env['l10n_cl.dte.caf'].sudo().create({
                 'filename': 'FoliosSII76201224%s21201910221946.xml' % doc_type.code,
-                'caf_file': base64.b64encode(caf_file.encode('utf-8')),
+                'caf_file': cls._make_caf_file(('<TD></TD>', '<TD>%s</TD>' % doc_type.code)),
                 'l10n_latam_document_type_id': doc_type.id,
                 'status': 'in_use',
             })
 
-        cls.purchase_journal = cls.env['account.journal'].create({
-            'name': 'Purchase Journal Test',
-            'type': 'purchase',
-            'code': 'BILL2',
-            'l10n_latam_use_documents': True,
-        })
+        # ``purchase_journal`` (BILL2, con documentos) ya lo crea TestL10nClEdiCommon en 20.0.
         chart = cls.env['account.chart.template'].with_company(company)
         cls.tax_iva_purchase = chart.ref('OTAX_19')
         cls.tax_iva_withholding = chart.ref('I_RTI')
@@ -101,7 +90,7 @@ class TestVendorDocRefund(TestL10nClEdiCommon):
         return refund
 
     def _dte_tree(self, move):
-        return etree.fromstring(base64.b64decode(move.sudo().l10n_cl_sii_send_file.datas))
+        return etree.fromstring(move.sudo().l10n_cl_sii_send_file.raw.content)
 
     @freeze_time('2019-10-24T20:00:00', tz_offset=3)
     def test_refund_chilean_supplier_generates_dte(self):
@@ -243,3 +232,25 @@ class TestVendorDocRefund(TestL10nClEdiCommon):
         self.assertFalse(refund.l10n_cl_is_vendor_doc_refund)
         self.assertEqual(refund.name, 'N/C 000555')
         self.assertFalse(refund.l10n_cl_dte_status)
+
+    def test_entries_without_documents_are_numbered(self):
+        """The sequence override runs for every move: bank statement lines and manual
+        entries, which use no document type, must still get their number."""
+        st_line = self.env['account.bank.statement.line'].create({
+            'journal_id': self.company_data['default_journal_bank'].id,
+            'date': '2019-10-24',
+            'payment_ref': 'Abono',
+            'amount': 1000.0,
+        })
+        self.assertNotEqual(st_line.move_id.name, '/')
+        entry = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2019-10-24',
+            'journal_id': self.company_data['default_journal_misc'].id,
+            'line_ids': [
+                (0, 0, {'account_id': self.company_data['default_account_revenue'].id, 'credit': 10.0}),
+                (0, 0, {'account_id': self.company_data['default_account_expense'].id, 'debit': 10.0}),
+            ],
+        })
+        entry.action_post()
+        self.assertNotEqual(entry.name, '/')
