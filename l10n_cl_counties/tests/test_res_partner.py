@@ -111,3 +111,72 @@ class TestResPartnerCounties(TransactionCase):
             'CL',
             "Company country code should be 'CL' for Chilean partners"
         )
+
+    def test_typed_city_survives_without_commune(self):
+        """A typed city is kept when the country becomes Chile and no city_id is set"""
+        partner = self.env['res.partner'].create({
+            'name': 'Test Typed City',
+            'country_id': self.env.ref('base.us').id,
+            'city': 'Las Condes',
+        })
+        partner.country_id = self.env.ref('base.cl')
+        self.assertEqual(partner.city, 'Las Condes')
+
+        partner.city_id = self.santiago
+        self.assertEqual(partner.city, 'Santiago', "The commune still sets the city")
+
+    def test_foreign_partner_does_not_stop_the_batch(self):
+        """Chilean partners get their city even when computed along with foreign ones"""
+        foreign, chilean = partners = self.env['res.partner'].create([
+            {'name': 'Foreign', 'country_id': self.env.ref('base.us').id, 'city': 'New York'},
+            {'name': 'Chilean', 'country_id': self.env.ref('base.cl').id},
+        ])
+        partners.city_id = self.santiago
+        self.assertEqual(foreign.city, 'New York')
+        self.assertFalse(foreign.state_id)
+        self.assertEqual(chilean.city, 'Santiago')
+        self.assertEqual(chilean.state_id, self.region_metropolitana)
+
+    def test_region_without_commune(self):
+        """Without city_id the Chilean region is kept, and a foreign one is dropped"""
+        partner = self.env['res.partner'].create({
+            'name': 'Region Only',
+            'country_id': self.env.ref('base.cl').id,
+            'city_id': self.santiago.id,
+        })
+        partner.flush_recordset()
+        partner.city_id = False
+        self.assertEqual(partner.state_id, self.region_metropolitana)
+
+        foreign = self.env['res.partner'].create({
+            'name': 'From New York',
+            'country_id': self.env.ref('base.us').id,
+            'state_id': self.env.ref('base.state_us_27').id,
+        })
+        foreign.country_id = self.env.ref('base.cl')
+        self.assertFalse(foreign.state_id)
+
+    def test_fill_missing_city(self):
+        """Existing partners with a commune get only what they are missing"""
+        vals = {'country_id': self.env.ref('base.cl').id, 'city_id': self.santiago.id}
+        empty, typed, archived, child = partners = self.env['res.partner'].create([
+            {'name': 'Empty', **vals},
+            {'name': 'Typed', **vals},
+            {'name': 'Archived', 'active': False, **vals},
+            {'name': 'Child', **vals},
+        ])
+        child.parent_id = empty
+        partners.flush_recordset()
+        self.env.cr.execute(
+            "UPDATE res_partner SET city = NULL, state_id = NULL WHERE id IN %s", [tuple(partners.ids)])
+        self.env.cr.execute(
+            "UPDATE res_partner SET city = 'Typed city' WHERE id IN %s", [(typed.id, child.id)])
+        partners.invalidate_recordset()
+
+        self.env['res.partner']._l10n_cl_fill_missing_city()
+
+        self.assertEqual(empty.city, 'Santiago')
+        self.assertEqual(archived.city, 'Santiago')
+        self.assertEqual(typed.city, 'Typed city')
+        self.assertEqual(child.city, 'Typed city', "Filling the parent must not overwrite its contacts")
+        self.assertEqual(partners.state_id, self.region_metropolitana)
