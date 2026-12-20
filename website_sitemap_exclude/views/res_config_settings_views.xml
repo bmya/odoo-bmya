@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Blanco Martín y Asociados SpA (https://www.bmya.cl)
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.website.sitemap.exclude</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='robots_setting']" position="after">
+                <setting
+                    id="sitemap_exclude_setting"
+                    string="Sitemap Excluded Paths"
+                    help="One path or prefix per line. URLs equal to a line, or followed by / or ?, are left out of /sitemap.xml."
+                >
+                    <field
+                        name="sitemap_excluded_paths"
+                        placeholder="/shop&#10;/forum"
+                    />
+                    <div class="mt-2">
+                        <field name="sitemap_exclude_robots_disallowed" class="w-auto me-2" />
+                        <label for="sitemap_exclude_robots_disallowed" />
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

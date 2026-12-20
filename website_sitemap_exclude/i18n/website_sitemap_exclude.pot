@@ -1,0 +1,82 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* website_sitemap_exclude
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-20 06:06+0000\n"
+"PO-Revision-Date: 2026-12-20 06:06+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: website_sitemap_exclude
+#: model_terms:ir.ui.view,arch_db:website_sitemap_exclude.res_config_settings_view_form
+msgid ""
+"/shop\n"
+"/forum"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_res_config_settings__sitemap_exclude_robots_disallowed
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_website__sitemap_exclude_robots_disallowed
+msgid "Also Exclude What robots.txt Blocks"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model,name:website_sitemap_exclude.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_website__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_res_config_settings__id
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_website__id
+msgid "ID"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,help:website_sitemap_exclude.field_res_config_settings__sitemap_exclude_robots_disallowed
+#: model:ir.model.fields,help:website_sitemap_exclude.field_website__sitemap_exclude_robots_disallowed
+msgid ""
+"Leave out of sitemap.xml the URLs that the robots.txt of this website "
+"disallows for User-agent: *."
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,help:website_sitemap_exclude.field_res_config_settings__sitemap_excluded_paths
+#: model:ir.model.fields,help:website_sitemap_exclude.field_website__sitemap_excluded_paths
+msgid ""
+"One path or prefix per line, for example /shop or /forum. Any URL equal to a"
+" line, or starting with it followed by \"/\" or \"?\", is left out of "
+"sitemap.xml. Lines starting with # are ignored."
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model_terms:ir.ui.view,arch_db:website_sitemap_exclude.res_config_settings_view_form
+msgid ""
+"One path or prefix per line. URLs equal to a line, or followed by / or ?, "
+"are left out of /sitemap.xml."
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_res_config_settings__sitemap_excluded_paths
+#: model:ir.model.fields,field_description:website_sitemap_exclude.field_website__sitemap_excluded_paths
+#: model_terms:ir.ui.view,arch_db:website_sitemap_exclude.res_config_settings_view_form
+msgid "Sitemap Excluded Paths"
+msgstr ""
+
+#. module: website_sitemap_exclude
+#: model:ir.model,name:website_sitemap_exclude.model_website
+msgid "Website"
+msgstr ""
