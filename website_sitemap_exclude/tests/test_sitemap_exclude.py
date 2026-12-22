@@ -14,7 +14,7 @@ class TestSitemapExclude(HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.website = cls.env['website'].get_current_website()
+        cls.website = cls.env.ref('base.default_website')
         cls.website.domain = False
         cls.other = cls.env['website'].create({
             'name': 'Other website',

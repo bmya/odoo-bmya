@@ -97,8 +97,8 @@ class Website(models.Model):
                 best = (length, allow)
         return best is None or best[1]
 
-    def _enumerate_pages(self, query_string=None, force=False):
-        pages = super()._enumerate_pages(query_string=query_string, force=force)
+    def _enumerate_pages(self, query_string=None, force=False, **kwargs):
+        pages = super()._enumerate_pages(query_string=query_string, force=force, **kwargs)
         if not self.env.context.get('sitemap_exclude'):
             return pages
         prefixes = self._sitemap_excluded_prefixes()
