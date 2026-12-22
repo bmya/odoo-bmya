@@ -15,12 +15,12 @@ class WebsiteSitemapExclude(Website):
         ``_enumerate_pages`` also feeds the link autocompletion of the editor,
         which must keep offering the excluded pages.
         """
-        website = request.website
+        website = self.env.website
         if website._sitemap_exclusion_enabled():
             ctx = {'sitemap_exclude': True}
             if website.sitemap_exclude_robots_disallowed:
                 ctx['sitemap_robots_txt'] = self._sitemap_robots_txt()
-            request.website = website.with_context(**ctx)
+            request.update_context(**ctx)
         return super().sitemap_xml_index(**kwargs)
 
     def _sitemap_robots_txt(self):
